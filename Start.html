@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musical Colorful Calculator</title>
+    <!-- Use Inter font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS for utility classes -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for musical feedback -->
+    <script src="https://cdn.jsdelivr.net/npm/tone@14.7.58/build/Tone.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .calculator-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .calculator-button {
+            @apply p-4 text-2xl font-semibold rounded-2xl cursor-pointer shadow-lg transition-all duration-150 transform hover:scale-105 active:scale-95;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .display {
+            @apply bg-white p-6 rounded-2xl text-5xl font-extrabold text-right overflow-hidden break-words shadow-inner mb-4;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            color: #4a5568;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main calculator container -->
+    <div class="w-full max-w-md p-6 bg-white bg-opacity-30 backdrop-filter backdrop-blur-lg rounded-3xl shadow-2xl border-2 border-white border-opacity-40">
+        <!-- Display screen -->
+        <div id="display" class="display">0</div>
+
+        <!-- Calculator button grid -->
+        <div class="calculator-grid">
+            <!-- First row -->
+            <button class="calculator-button bg-pink-500 text-white col-span-2" data-value="C">C</button>
+            <button class="calculator-button bg-yellow-500 text-white" data-value="/">÷</button>
+            <button class="calculator-button bg-yellow-500 text-white" data-value="*">×</button>
+
+            <!-- Second row -->
+            <button class="calculator-button bg-violet-600 text-white" data-value="7">7</button>
+            <button class="calculator-button bg-violet-600 text-white" data-value="8">8</button>
+            <button class="calculator-button bg-violet-600 text-white" data-value="9">9</button>
+            <button class="calculator-button bg-yellow-500 text-white" data-value="-">-</button>
+
+            <!-- Third row -->
+            <button class="calculator-button bg-violet-600 text-white" data-value="4">4</button>
+            <button class="calculator-button bg-violet-600 text-white" data-value="5">5</button>
+            <button class="calculator-button bg-violet-600 text-white" data-value="6">6</button>
+            <button class="calculator-button bg-yellow-500 text-white" data-value="+">+</button>
+
+            <!-- Fourth row -->
+            <button class="calculator-button bg-violet-600 text-white" data-value="1">1</button>
+            <button class="calculator-button bg-violet-600 text-white" data-value="2">2</button>
+            <button class="calculator-button bg-violet-600 text-white" data-value="3">3</button>
+            <button class="calculator-button bg-green-500 text-white row-span-2" data-value="=">=</button>
+
+            <!-- Fifth row -->
+            <button class="calculator-button bg-violet-600 text-white col-span-2" data-value="0">0</button>
+            <button class="calculator-button bg-violet-600 text-white" data-value=".">.</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const display = document.getElementById('display');
+            let currentInput = '';
+            let isResult = false;
+
+            // Tone.js setup
+            const synth = new Tone.Synth().toDestination();
+            const notes = {
+                '0': 'C4', '1': 'D4', '2': 'E4', '3': 'F4', '4': 'G4',
+                '5': 'A4', '6': 'B4', '7': 'C5', '8': 'D5', '9': 'E5',
+                '.': 'G4',
+                '+': 'A4', '-': 'B4', '*': 'C5', '/': 'D5',
+                '=': 'E5',
+                'C': 'C3',
+            };
+
+            // This function handles the logic for a button press or key press
+            function handleInput(value) {
+                // Play a note corresponding to the button
+                if (notes[value]) {
+                    synth.triggerAttackRelease(notes[value], '8n');
+                }
+
+                if (value === 'C') {
+                    currentInput = '';
+                    display.textContent = '0';
+                    isResult = false;
+                } else if (value === '=') {
+                    try {
+                        // Basic security check for eval()
+                        // Only allows numbers, basic operators, and decimal point
+                        if (/^[0-9+\-*/.() ]+$/.test(currentInput)) {
+                            const result = eval(currentInput);
+                            display.textContent = result;
+                            currentInput = String(result);
+                            isResult = true;
+                        } else {
+                            display.textContent = 'Error';
+                            currentInput = '';
+                            isResult = true;
+                        }
+                    } catch (error) {
+                        display.textContent = 'Error';
+                        currentInput = '';
+                        isResult = true;
+                    }
+                } else {
+                    // If the previous operation was a result, clear the display for a new number
+                    if (isResult) {
+                        currentInput = '';
+                        isResult = false;
+                    }
+
+                    // Replace the initial '0' if it's there
+                    if (display.textContent === '0' && value !== '.') {
+                        currentInput = value;
+                    } else {
+                        currentInput += value;
+                    }
+                    display.textContent = currentInput;
+                }
+            }
+
+            // Event listener for all calculator buttons (click events)
+            document.querySelectorAll('.calculator-button').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    handleInput(e.target.dataset.value);
+                });
+            });
+
+            // Event listener for keyboard presses
+            window.addEventListener('keydown', (e) => {
+                const key = e.key;
+                // Map keyboard keys to calculator values
+                if (key >= '0' && key <= '9') {
+                    handleInput(key);
+                } else if (key === '.') {
+                    handleInput(key);
+                } else if (key === '+') {
+                    handleInput('+');
+                } else if (key === '-') {
+                    handleInput('-');
+                } else if (key === '*') {
+                    handleInput('*');
+                } else if (key === '/') {
+                    handleInput('/');
+                } else if (key === 'Enter') {
+                    handleInput('=');
+                } else if (key === 'Backspace' || key === 'Delete') {
+                    handleInput('C');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
